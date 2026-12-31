@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gerador de mensagens</title>
+<style>body{background:#FDF7E6;color:#018D3E;font:1rem/1.6 system-ui,sans-serif;max-width:36rem;margin:auto;padding:1rem}input,textarea,button{font:inherit;width:100%;box-sizing:border-box;margin:.3rem 0;padding:.6rem}button{background:#018D3E;color:#FDF7E6;border:0;border-radius:8px}</style></head><body>
+<h1>Criar mensagem com senha</h1>
+<input id="n" placeholder="Nome que a pessoa vai digitar">
+<input id="s" placeholder="Senha (maiúsculas e acentos não importam)">
+<textarea id="m" rows="10" placeholder="Mensagem. Linha em branco separa os blocos; a 1ª linha de cada bloco é o título."></textarea>
+<button id="g">Gerar</button>
+<p>Cole a linha abaixo no dados.js, dentro de ESPECIAIS:</p>
+<textarea id="r" rows="6" readonly></textarea>
+<script src="cripto.js"></script><script>
+g.onclick=async()=>{
+ if(!n.value.trim()||!s.value||!m.value.trim()){r.value='Preencha nome, senha e mensagem.';return}
+ r.value=JSON.stringify(await idDoNome(n.value))+': '+JSON.stringify(await cifrar(m.value.trim(),s.value))+',';
+};
+</script></body></html>

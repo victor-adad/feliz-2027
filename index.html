@@ -1,0 +1,116 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2027 está chegando</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#018D3E">
+<style>
+:root{--verde:#018D3E;--creme:#FDF7E6;--vermelho:#E71506}
+*{box-sizing:border-box}
+body{margin:0;background:var(--creme);color:var(--verde);font:600 1.25rem/1.55 "Bricolage Grotesque",system-ui,sans-serif;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+section{min-height:88vh;min-height:88svh;display:flex;flex-direction:column;justify-content:center;padding:6rem max(1.5rem,calc(50% - 20rem))}
+h1,h2{font-weight:800;line-height:.98;letter-spacing:-.03em;margin:0 0 1.5rem;text-wrap:balance}
+h1{font-size:clamp(3rem,13vw,6.5rem)}h2{font-size:clamp(2.4rem,9vw,4.5rem)}
+p{white-space:pre-line;margin:0 0 1rem;max-width:32ch}
+#inicio,.verde{background:var(--verde);color:var(--creme)}
+.creme{background:var(--creme);color:var(--verde)}
+.vermelho{background:var(--vermelho);color:var(--creme)}
+#inicio{min-height:100vh;min-height:100svh}
+label{margin-top:1rem}
+input,button{font:inherit;width:100%;max-width:26rem;min-height:3.6rem;padding:.8rem 1.2rem;border:3px solid var(--creme);border-radius:8px;margin-top:.5rem}
+input{background:var(--creme);color:var(--verde)}
+button{background:var(--vermelho);color:var(--creme);font-weight:800;cursor:pointer;box-shadow:5px 5px 0 var(--creme);margin-top:1.25rem;transition:transform .1s,box-shadow .1s}
+button:active{transform:translate(5px,5px);box-shadow:none}
+:focus-visible{outline:4px solid var(--vermelho);outline-offset:3px}button:focus-visible{outline-color:var(--creme)}
+#aviso{min-height:1.6em;margin-top:1rem}
+.numero{font-size:clamp(4rem,23vw,12rem);font-weight:800;line-height:1;letter-spacing:-.05em;margin:.5rem 0 1.5rem;font-variant-numeric:tabular-nums}
+.fig{height:0;display:flex;justify-content:flex-end;align-items:center;padding-right:max(1rem,calc(50% - 22rem));position:relative;z-index:1}
+.fig:nth-of-type(even){justify-content:flex-start;padding-left:max(1rem,calc(50% - 22rem))}
+.fig>*{width:8.5rem;height:8.5rem;rotate:8deg;scale:0;transition:scale .45s cubic-bezier(.3,1.7,.5,1)}
+.fig img{width:9.5rem;height:9.5rem;object-fit:cover;border:6px solid #fff;border-radius:18px;box-shadow:0 8px 16px #0004}
+.fig span{display:grid;place-items:center;border-radius:50%;background:var(--vermelho);color:var(--creme);border:6px solid #fff;font-size:1.8rem;white-space:nowrap;font-weight:800;box-shadow:0 6px 12px #0003}
+.fig.ver>*{scale:1}
+.aos{display:block;opacity:0;translate:0 14px;transition:opacity .7s,translate .7s}.aos.ver{opacity:1;translate:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.aos{translate:none;transition:opacity .7s!important}}
+</style></head><body><canvas id="ceu"></canvas><main>
+<section id="inicio"><h1>2027 está chegando!</h1><p>Aqui é o Victor, e eu tenho uma mensagem pra você.</p>
+<label for="nome">Qual é o seu nome?</label>
+<input id="nome" autocomplete="off" maxlength="40">
+<input id="senha" type="password" placeholder="Digite a senha" aria-label="Senha" hidden>
+<p id="aviso" role="alert"></p><button id="abrir">Ver minha mensagem</button></section>
+<div id="carta"></div></main>
+<script src="dados.js"></script><script src="cripto.js"></script><script>
+const $=id=>document.getElementById(id);
+async function abrir(){
+ const nome=$('nome').value.trim();
+ if(!nome){$('aviso').textContent='Escreva seu nome para abrir.';return}
+ let texto=PADRAO;
+ try{
+  const item=ESPECIAIS[await idDoNome(nome)];
+  if(item){
+   if($('senha').hidden){$('senha').hidden=false;$('senha').focus();$('aviso').textContent='Tem uma mensagem especial guardada para você 🔒';return}
+   try{texto=await decifrar(item,$('senha').value)}catch{$('aviso').textContent='Quase! Tenta de novo.';return}
+  }
+ }catch{$('aviso').textContent='Abra o site por um endereço https.';return}
+ mostrar(nome,texto,texto!==PADRAO);
+}
+function contador(carta,especial){
+ const fim=especial?0.32:0.8,casas=especial?2:1;
+ const fmt=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:casas,maximumFractionDigits:casas})+'%';
+ const s=document.createElement('section');s.className='vermelho';
+ s.innerHTML='<p>Essas mensagens foram para um grupo seleto. De cerca de 2.500 pessoas que eu conheço...</p><div class="numero">'+fmt(100)+'</div><p></p>';
+ s.lastChild.textContent=especial?'só 8 ganharam uma mensagem escrita especialmente para elas. É apenas 0,32%.\nE você é uma delas.':'só cerca de 20 receberam isso. É apenas 0,8%.\nE você está nesse grupo.';
+ const blocos=carta.querySelectorAll(':scope>section');
+ carta.insertBefore(s,blocos.length>2?blocos[2]:null);
+ const num=s.querySelector('.numero');
+ const ver=new IntersectionObserver(l=>{
+  if(l[0].intersectionRatio<.99)return;ver.disconnect();
+  let ini;const passo=t=>{
+   ini??=t;const k=Math.min((t-ini)/5000,1);
+   num.textContent=fmt(100-(100-fim)*(1-(1-k)**3));
+   if(k<1)requestAnimationFrame(passo);
+  };requestAnimationFrame(passo);
+ },{threshold:[.99,1]});
+ ver.observe(num);
+}
+function revelar(carta){
+ carta.querySelectorAll('section p').forEach(p=>{
+  p.replaceChildren(...p.textContent.split(/(?<=[.!?…])\s+|\n/).map(f=>{const e=document.createElement('span');e.textContent=f;return e}));
+ });
+ const olho=new IntersectionObserver(l=>l.filter(e=>e.isIntersecting).forEach((e,i)=>{
+  olho.unobserve(e.target);setTimeout(()=>e.target.classList.add('ver'),i*600);
+ }),{rootMargin:'0px 0px -10% 0px'});
+ carta.querySelectorAll('h2,p>span').forEach(e=>{e.classList.add('aos');olho.observe(e)});
+}
+function mostrar(nome,texto,especial){
+ const carta=$('carta');
+ texto.split(/\n\s*\n/).forEach((bloco,i,todos)=>{
+  const [titulo,...resto]=bloco.replaceAll('[Nome]',nome).split('\n');
+  const s=document.createElement('section'),h=document.createElement('h2'),p=document.createElement('p');
+  h.textContent=titulo;p.textContent=resto.join('\n');s.append(h,p);carta.append(s);
+  if(i<todos.length-1&&FIGURINHAS.length){
+   const f=document.createElement('div'),img=new Image();f.className='fig surge';
+   img.alt='';img.onerror=()=>{const e=document.createElement('span');e.textContent=['2027','Viva!','Tim-tim','Feliz!'][i%4];img.replaceWith(e)};
+   img.src='figurinhas/'+FIGURINHAS[i%FIGURINHAS.length];f.append(img);carta.append(f);
+  }
+ });
+ contador(carta,especial);
+ carta.querySelectorAll(':scope>section:not(.vermelho)').forEach((e,i)=>e.className=i%2?'verde':'creme');
+ revelar(carta);
+ $('inicio').hidden=true;scrollTo(0,0);
+ const olho=new IntersectionObserver(l=>l.forEach(e=>e.isIntersecting&&e.target.classList.add('ver')),{threshold:.4});
+ carta.querySelectorAll('.surge').forEach(el=>olho.observe(el));
+}
+$('abrir').onclick=abrir;
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')abrir()});
+$('nome').oninput=()=>{$('senha').hidden=true;$('senha').value='';$('aviso').textContent=''};
+const c=$('ceu'),x=c.getContext('2d');
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+ let f=[];
+ const estoura=()=>{c.width=innerWidth;c.height=innerHeight;const a=Math.random()*c.width,b=Math.random()*c.height*.5,h=Math.random()*3|0;
+  for(let i=0;i<40;i++){const t=i/40*6.283;f.push({a,b,u:Math.cos(t)*2.5,v:Math.sin(t)*2.5,h,n:70})}};
+ $('abrir').addEventListener('click',()=>setTimeout(()=>{if($('inicio').hidden)[0,350,700].forEach(t=>setTimeout(estoura,t))},1500));
+ (function anima(){x.clearRect(0,0,c.width,c.height);f=f.filter(p=>p.n-->0);
+  for(const p of f){p.a+=p.u;p.b+=p.v;p.v+=.03;x.fillStyle=['#E71506','#FDF7E6','#018D3E'][p.h];x.fillRect(p.a,p.b,5,5)}
+  requestAnimationFrame(anima)})();
+}
+</script></body></html>
